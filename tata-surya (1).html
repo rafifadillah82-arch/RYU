@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tata Surya — Peta Orbit Interaktif</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,500;9..144,600;9..144,700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#05061a;
+    --bg-mid:#0c0f2c;
+    --surface:#12163a;
+    --surface-2:#191f4d;
+    --line: rgba(144,153,196,0.16);
+    --text-primary:#f1efea;
+    --text-muted:#9099c4;
+    --accent-gold:#f4a63d;
+    --accent-teal:#57c7b8;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(87,199,184,0.09), transparent),
+      radial-gradient(ellipse 60% 40% at 90% 20%, rgba(244,166,61,0.06), transparent),
+      var(--bg-deep);
+    color:var(--text-primary);
+    font-family:'Inter', sans-serif;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.display{ font-family:'Fraunces', serif; font-weight:600; letter-spacing:-0.01em; }
+  .mono{ font-family:'JetBrains Mono', monospace; }
+  .muted{ color:var(--text-muted); }
+  a{color:inherit;}
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001s !important; animation-iteration-count:1 !important; transition-duration:0.001s !important; }
+  }
+
+  /* starfield */
+  #stars{ position:fixed; inset:0; z-index:0; pointer-events:none; }
+
+  /* ---------- HERO ---------- */
+  .hero{
+    position:relative; min-height:100svh; display:flex; flex-direction:column;
+    align-items:center; justify-content:center; text-align:center; padding:2rem;
+    z-index:1;
+  }
+  .sun-wrap{ position:relative; width:180px; height:180px; margin-bottom:2.5rem; }
+  .sun{
+    position:absolute; inset:0; border-radius:50%;
+    background: radial-gradient(circle at 38% 32%, #fff3d6, var(--accent-gold) 45%, #c9660f 100%);
+    box-shadow: 0 0 60px 10px rgba(244,166,61,0.45), 0 0 140px 40px rgba(244,166,61,0.18);
+    animation: pulse 5s ease-in-out infinite;
+  }
+  @keyframes pulse{ 0%,100%{ transform:scale(1);} 50%{ transform:scale(1.035);} }
+  .hero-eyebrow{
+    font-family:'JetBrains Mono', monospace; letter-spacing:0.18em; text-transform:uppercase;
+    font-size:0.72rem; color:var(--accent-teal); margin-bottom:1rem;
+  }
+  .hero h1{ font-size:clamp(2.6rem, 7vw, 5.2rem); line-height:1; margin-bottom:1rem; }
+  .hero p{ max-width:34rem; color:var(--text-muted); font-size:1.05rem; line-height:1.6; }
+  .scroll-cue{
+    position:absolute; bottom:2.2rem; font-family:'JetBrains Mono', monospace;
+    font-size:0.7rem; letter-spacing:0.14em; color:var(--text-muted); text-transform:uppercase;
+    display:flex; flex-direction:column; align-items:center; gap:0.5rem;
+  }
+  .scroll-cue .line{ width:1px; height:34px; background:linear-gradient(var(--accent-teal), transparent); animation:drop 1.8s ease-in-out infinite; }
+  @keyframes drop{ 0%{opacity:0; transform:translateY(-8px);} 50%{opacity:1;} 100%{opacity:0; transform:translateY(8px);} }
+
+  section{ position:relative; z-index:1; padding: 6rem 1.5rem; max-width:1180px; margin:0 auto; }
+  .section-head{ margin-bottom:2.6rem; max-width:38rem; }
+  .section-head .eyebrow{ font-family:'JetBrains Mono', monospace; font-size:0.72rem; letter-spacing:0.16em; text-transform:uppercase; color:var(--accent-gold); margin-bottom:0.7rem; display:block;}
+  .section-head h2{ font-size:clamp(1.8rem, 4vw, 2.6rem); margin-bottom:0.8rem; }
+  .section-head p{ color:var(--text-muted); line-height:1.6; }
+
+  /* ---------- ORBIT MAP ---------- */
+  .orbit-stage{
+    display:grid; grid-template-columns: 1fr; gap:1.5rem;
+  }
+  .orbit-box{
+    position:relative; width:100%; aspect-ratio: 1 / 1; max-width:720px; margin:0 auto;
+    border:1px solid var(--line); border-radius:50%;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .orbit-box svg{ width:100%; height:100%; overflow:visible; }
+  .orbit-ring{ fill:none; stroke:var(--line); stroke-width:1; }
+  .orbit-path{ transform-origin:50% 50%; animation: spin linear infinite; }
+  @keyframes spin{ to{ transform:rotate(360deg); } }
+  .planet-dot{
+    cursor:pointer; transition: filter 0.2s ease;
+  }
+  .planet-dot:hover, .planet-dot.active{ filter: drop-shadow(0 0 6px currentColor); }
+  .planet-label{
+    font-family:'JetBrains Mono', monospace; font-size:9px; fill:var(--text-muted);
+    pointer-events:none; text-transform:uppercase; letter-spacing:0.05em;
+  }
+  .sun-core{ fill:url(#sunGrad); }
+
+  .orbit-hint{ text-align:center; font-family:'JetBrains Mono', monospace; font-size:0.72rem; color:var(--text-muted); margin-top:1rem; }
+
+  #drawer{
+    position:fixed; top:0; right:0; height:100%; width:min(380px, 92vw);
+    background:var(--surface); border-left:1px solid var(--line);
+    transform:translateX(100%); transition:transform 0.35s cubic-bezier(.2,.8,.2,1);
+    z-index:20; padding:2rem 1.6rem; overflow-y:auto;
+  }
+  #drawer.open{ transform:translateX(0); }
+  #drawer .close-btn{
+    background:none; border:1px solid var(--line); color:var(--text-muted); width:32px; height:32px;
+    border-radius:50%; cursor:pointer; font-size:1rem; margin-bottom:1.4rem;
+  }
+  #drawer .close-btn:hover{ color:var(--text-primary); border-color:var(--text-primary); }
+  #drawer .planet-swatch{ width:56px; height:56px; border-radius:50%; margin-bottom:1rem; }
+  #drawer h3{ font-size:1.6rem; margin-bottom:0.3rem; }
+  #drawer .tagline{ color:var(--accent-teal); font-family:'JetBrains Mono', monospace; font-size:0.78rem; margin-bottom:1.4rem; }
+  .fact-row{ display:flex; justify-content:space-between; padding:0.65rem 0; border-bottom:1px solid var(--line); font-size:0.86rem; }
+  .fact-row span:first-child{ color:var(--text-muted); }
+  .fact-row span:last-child{ font-family:'JetBrains Mono', monospace; text-align:right; }
+  #drawer .fun-fact{ margin-top:1.4rem; padding:1rem; background:var(--surface-2); border-radius:10px; font-size:0.86rem; line-height:1.55; color:var(--text-primary); }
+  #overlay{ position:fixed; inset:0; background:rgba(5,6,26,0.5); backdrop-filter:blur(2px); z-index:15; opacity:0; pointer-events:none; transition:opacity 0.3s; }
+  #overlay.open{ opacity:1; pointer-events:auto; }
+
+  /* ---------- PLANET CARDS ---------- */
+  .planet-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); gap:1.1rem; }
+  .planet-card{
+    background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:1.5rem;
+    cursor:pointer; transition: transform 0.25s ease, border-color 0.25s ease;
+  }
+  .planet-card:hover{ transform:translateY(-4px); border-color:var(--accent-teal); }
+  .planet-sphere{ width:64px; height:64px; border-radius:50%; margin-bottom:1.1rem; position:relative; }
+  .planet-sphere.has-ring::after{
+    content:''; position:absolute; left:-20px; right:-20px; top:50%; height:14px;
+    border:2px solid rgba(227,193,111,0.55); border-radius:50%; transform:translateY(-50%) rotate(-8deg);
+  }
+  .planet-card h3{ font-size:1.15rem; margin-bottom:0.2rem; }
+  .planet-card .order{ font-family:'JetBrains Mono', monospace; font-size:0.68rem; color:var(--text-muted); letter-spacing:0.1em; }
+  .planet-card .mini-fact{ margin-top:0.9rem; font-size:0.82rem; color:var(--text-muted); line-height:1.5; }
+
+  /* ---------- SCALE COMPARISON ---------- */
+  .scale-wrap{ overflow-x:auto; padding-bottom:1rem; }
+  .scale-row{ display:flex; align-items:flex-end; gap:2.2rem; min-width:820px; padding-top:2rem; }
+  .scale-item{ display:flex; flex-direction:column; align-items:center; gap:0.6rem; }
+  .scale-item .sphere{ border-radius:50%; }
+  .scale-item .label{ font-family:'JetBrains Mono', monospace; font-size:0.68rem; color:var(--text-muted); }
+
+  footer{ position:relative; z-index:1; text-align:center; padding:3.5rem 1.5rem 3rem; color:var(--text-muted); font-size:0.82rem; border-top:1px solid var(--line); margin-top:2rem;}
+  footer .fact-strip{ font-family:'JetBrains Mono', monospace; font-size:0.76rem; color:var(--accent-teal); margin-bottom:1rem; }
+
+  @media (max-width:640px){
+    section{ padding:4rem 1.2rem; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars"></canvas>
+
+<!-- HERO -->
+<div class="hero">
+  <span class="hero-eyebrow">Sistem keplanetan · 4,6 miliar tahun</span>
+  <div class="sun-wrap"><div class="sun"></div></div>
+  <h1>Tata Surya</h1>
+  <p>Delapan planet, ratusan bulan, dan satu bintang yang mengikat semuanya dengan gravitasi. Jelajahi orbit, ukuran, dan fakta setiap penghuni tata surya kita.</p>
+  <div class="scroll-cue"><span>Gulir</span><div class="line"></div></div>
+</div>
+
+<!-- ORBIT MAP -->
+<section id="peta">
+  <div class="section-head">
+    <span class="eyebrow">Peta Orbit</span>
+    <h2>Susunan planet mengelilingi Matahari</h2>
+    <p>Jarak antar orbit digambar dengan skala logaritmik agar kedelapan planet — dari Merkurius yang dekat hingga Neptunus yang jauh — muat dalam satu peta. Ketuk sebuah planet untuk melihat datanya.</p>
+  </div>
+  <div class="orbit-stage">
+    <div class="orbit-box">
+      <svg id="orbitSvg" viewBox="0 0 600 600">
+        <defs>
+          <radialGradient id="sunGrad" cx="35%" cy="30%" r="70%">
+            <stop offset="0%" stop-color="#fff3d6"/>
+            <stop offset="45%" stop-color="#f4a63d"/>
+            <stop offset="100%" stop-color="#c9660f"/>
+          </radialGradient>
+        </defs>
+        <!-- rings + planets injected by JS -->
+      </svg>
+    </div>
+    <p class="orbit-hint">Skala jarak logaritmik, bukan proporsi asli &mdash; kecepatan orbit relatif satu sama lain</p>
+  </div>
+</section>
+
+<!-- PLANET CARDS -->
+<section id="planet">
+  <div class="section-head">
+    <span class="eyebrow">Delapan Dunia</span>
+    <h2>Kenali tiap planet lebih dekat</h2>
+    <p>Diurutkan dari yang paling dekat dengan Matahari. Klik kartu untuk membuka detail lengkap.</p>
+  </div>
+  <div class="planet-grid" id="planetGrid"></div>
+</section>
+
+<!-- SCALE COMPARISON -->
+<section id="skala">
+  <div class="section-head">
+    <span class="eyebrow">Perbandingan Ukuran</span>
+    <h2>Seberapa besar mereka, sebenarnya?</h2>
+    <p>Diameter planet digambar sebanding satu sama lain (skala relatif, bukan ukuran asli dalam piksel).</p>
+  </div>
+  <div class="scale-wrap">
+    <div class="scale-row" id="scaleRow"></div>
+  </div>
+</section>
+
+<footer>
+  <div class="fact-strip">1 tahun cahaya = 9,46 triliun km &nbsp;·&nbsp; Matahari menyumbang 99,86% massa tata surya</div>
+  <div>Dibuat untuk menjelajah tata surya kita. Data jarak &amp; ukuran adalah nilai rata-rata yang dibulatkan.</div>
+</footer>
+
+<div id="overlay"></div>
+<div id="drawer">
+  <button class="close-btn" id="closeDrawer">✕</button>
+  <div class="planet-swatch" id="drawerSwatch"></div>
+  <h3 id="drawerName"></h3>
+  <div class="tagline" id="drawerTagline"></div>
+  <div id="drawerFacts"></div>
+  <div class="fun-fact" id="drawerFun"></div>
+</div>
+
+<script>
+const planets = [
+  { id:'merkurius', name:'Merkurius', order:1, color:'#9C9C94', color2:'#5f584f', ring:false,
+    tagline:'Yang tercepat dan terkecil', orbitR: 90, period: 8,
+    diameter:'4.879 km', jarak:'57,9 juta km', orbitP:'88 hari', rotasi:'59 hari', suhu:'-173°C s/d 427°C', bulan:'0',
+    fun:'Meski paling dekat dengan Matahari, Merkurius bukan yang terpanas — Venus lebih panas karena atmosfernya yang tebal.' },
+  { id:'venus', name:'Venus', order:2, color:'#E8CDA0', color2:'#a8895a', ring:false,
+    tagline:'Planet terpanas di tata surya', orbitR: 130, period: 12,
+    diameter:'12.104 km', jarak:'108,2 juta km', orbitP:'225 hari', rotasi:'243 hari', suhu:'~464°C', bulan:'0',
+    fun:'Venus berotasi berlawanan arah dengan planet lain, dan satu hari di sana lebih panjang dari satu tahunnya.' },
+  { id:'bumi', name:'Bumi', order:3, color:'#2E6F9E', color2:'#4CAF7D', ring:false,
+    tagline:'Rumah kita, satu-satunya yang dikenal berpenghuni', orbitR: 170, period: 16,
+    diameter:'12.742 km', jarak:'149,6 juta km (1 SA)', orbitP:'365,25 hari', rotasi:'24 jam', suhu:'rata-rata 15°C', bulan:'1',
+    fun:'Bumi adalah satu-satunya planet yang namanya dalam bahasa Indonesia tidak diambil dari mitologi.' },
+  { id:'mars', name:'Mars', order:4, color:'#C1440E', color2:'#7a2a08', ring:false,
+    tagline:'Planet merah dengan gunung tertinggi', orbitR: 210, period: 24,
+    diameter:'6.779 km', jarak:'227,9 juta km', orbitP:'687 hari', rotasi:'24,6 jam', suhu:'rata-rata -63°C', bulan:'2',
+    fun:'Mars memiliki Olympus Mons, gunung berapi terbesar di tata surya — tiga kali lebih tinggi dari Gunung Everest.' },
+  { id:'jupiter', name:'Jupiter', order:5, color:'#D8A76B', color2:'#8a5a2e', ring:false,
+    tagline:'Raksasa gas terbesar', orbitR: 260, period: 40,
+    diameter:'139.820 km', jarak:'778,5 juta km', orbitP:'11,86 tahun', rotasi:'9,9 jam', suhu:'rata-rata -108°C', bulan:'95',
+    fun:'Bintik Merah Besar Jupiter adalah badai raksasa yang telah berlangsung selama ratusan tahun.' },
+  { id:'saturnus', name:'Saturnus', order:6, color:'#E3C16F', color2:'#8f722c', ring:true,
+    tagline:'Terkenal dengan cincinnya yang megah', orbitR: 300, period: 55,
+    diameter:'116.460 km', jarak:'1,434 miliar km', orbitP:'29,5 tahun', rotasi:'10,7 jam', suhu:'rata-rata -139°C', bulan:'146',
+    fun:'Kepadatan Saturnus lebih rendah dari air — jika ada kolam yang cukup besar, planet ini akan mengapung.' },
+  { id:'uranus', name:'Uranus', order:7, color:'#A8DADC', color2:'#4d8688', ring:false,
+    tagline:'Berputar sambil "berbaring"', orbitR: 335, period: 70,
+    diameter:'50.724 km', jarak:'2,871 miliar km', orbitP:'84 tahun', rotasi:'17,2 jam', suhu:'rata-rata -195°C', bulan:'27',
+    fun:'Sumbu rotasi Uranus miring sekitar 98 derajat, sehingga planet ini seakan menggelinding mengelilingi Matahari.' },
+  { id:'neptunus', name:'Neptunus', order:8, color:'#3457D5', color2:'#1c2f7a', ring:false,
+    tagline:'Planet terjauh dengan angin terkencang', orbitR: 365, period: 85,
+    diameter:'49.244 km', jarak:'4,495 miliar km', orbitP:'165 tahun', rotasi:'16,1 jam', suhu:'rata-rata -201°C', bulan:'14',
+    fun:'Angin di Neptunus bisa mencapai 2.100 km/jam, angin terkencang yang tercatat di tata surya.' },
+];
+
+/* ---------- starfield ---------- */
+const canvas = document.getElementById('stars');
+const ctx = canvas.getContext('2d');
+function sizeCanvas(){ canvas.width = window.innerWidth; canvas.height = document.body.scrollHeight; }
+sizeCanvas();
+let stars = [];
+function makeStars(){
+  stars = [];
+  const count = Math.floor((canvas.width*canvas.height)/9000);
+  for(let i=0;i<count;i++){
+    stars.push({ x:Math.random()*canvas.width, y:Math.random()*canvas.height, r:Math.random()*1.3+0.2, a:Math.random()*0.6+0.2, tw:Math.random()*0.02+0.005 });
+  }
+}
+makeStars();
+function drawStars(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.fillStyle = '#fff';
+  stars.forEach(s=>{
+    s.a += s.tw;
+    const alpha = Math.abs(Math.sin(s.a));
+    ctx.globalAlpha = 0.15 + alpha*0.6;
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI*2);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+  requestAnimationFrame(drawStars);
+}
+drawStars();
+window.addEventListener('resize', ()=>{ sizeCanvas(); makeStars(); });
+setTimeout(()=>{ sizeCanvas(); makeStars(); }, 800);
+
+/* ---------- orbit map ---------- */
+const svg = document.getElementById('orbitSvg');
+const CX = 300, CY = 300;
+const NS = 'http://www.w3.org/2000/svg';
+
+svg.insertAdjacentHTML('beforeend', `<circle cx="${CX}" cy="${CY}" r="26" class="sun-core"></circle>`);
+
+planets.forEach(p=>{
+  const ring = document.createElementNS(NS,'circle');
+  ring.setAttribute('cx',CX); ring.setAttribute('cy',CY); ring.setAttribute('r',p.orbitR);
+  ring.setAttribute('class','orbit-ring');
+  svg.appendChild(ring);
+
+  const g = document.createElementNS(NS,'g');
+  g.setAttribute('class','orbit-path');
+  g.style.animationDuration = p.period + 's';
+  const startAngle = Math.random()*360;
+  g.style.transform = `rotate(${startAngle}deg)`;
+
+  const dotR = 3 + p.order*0.7;
+  const dot = document.createElementNS(NS,'circle');
+  dot.setAttribute('cx', CX + p.orbitR);
+  dot.setAttribute('cy', CY);
+  dot.setAttribute('r', dotR);
+  dot.setAttribute('fill', p.color);
+  dot.setAttribute('class','planet-dot');
+  dot.style.color = p.color;
+  dot.dataset.id = p.id;
+  dot.addEventListener('click', ()=>openDrawer(p.id));
+  g.appendChild(dot);
+  svg.appendChild(g);
+});
+
+/* ---------- planet cards ---------- */
+const grid = document.getElementById('planetGrid');
+planets.forEach(p=>{
+  const card = document.createElement('div');
+  card.className = 'planet-card';
+  card.innerHTML = `
+    <div class="order">0${p.order}</div>
+    <div class="planet-sphere ${p.ring?'has-ring':''}" style="background:radial-gradient(circle at 32% 28%, ${p.color}, ${p.color2} 75%)"></div>
+    <h3>${p.name}</h3>
+    <div class="mono muted" style="font-size:0.74rem">${p.jarak}</div>
+    <div class="mini-fact">${p.tagline}</div>
+  `;
+  card.addEventListener('click', ()=>openDrawer(p.id));
+  grid.appendChild(card);
+});
+
+/* ---------- scale comparison ---------- */
+const scaleRow = document.getElementById('scaleRow');
+const maxDiameter = 139820; // Jupiter
+const maxPx = 130;
+planets.forEach(p=>{
+  const km = parseInt(p.diameter.replace(/[.\s]/g,'').replace('km',''));
+  const px = Math.max(6, (km/maxDiameter)*maxPx);
+  const item = document.createElement('div');
+  item.className = 'scale-item';
+  item.innerHTML = `<div class="sphere" style="width:${px}px;height:${px}px;background:radial-gradient(circle at 32% 28%, ${p.color}, ${p.color2} 75%)"></div><div class="label">${p.name}</div>`;
+  scaleRow.appendChild(item);
+});
+
+/* ---------- drawer ---------- */
+const drawer = document.getElementById('drawer');
+const overlay = document.getElementById('overlay');
+function openDrawer(id){
+  const p = planets.find(x=>x.id===id);
+  document.getElementById('drawerSwatch').style.background = `radial-gradient(circle at 32% 28%, ${p.color}, ${p.color2} 75%)`;
+  document.getElementById('drawerName').textContent = p.name;
+  document.getElementById('drawerTagline').textContent = p.tagline;
+  document.getElementById('drawerFacts').innerHTML = `
+    <div class="fact-row"><span>Diameter</span><span>${p.diameter}</span></div>
+    <div class="fact-row"><span>Jarak dari Matahari</span><span>${p.jarak}</span></div>
+    <div class="fact-row"><span>Periode orbit</span><span>${p.orbitP}</span></div>
+    <div class="fact-row"><span>Periode rotasi</span><span>${p.rotasi}</span></div>
+    <div class="fact-row"><span>Suhu</span><span>${p.suhu}</span></div>
+    <div class="fact-row"><span>Jumlah bulan</span><span>${p.bulan}</span></div>
+  `;
+  document.getElementById('drawerFun').textContent = p.fun;
+  drawer.classList.add('open');
+  overlay.classList.add('open');
+  document.querySelectorAll('.planet-dot').forEach(d=>d.classList.toggle('active', d.dataset.id===id));
+}
+function closeDrawer(){
+  drawer.classList.remove('open');
+  overlay.classList.remove('open');
+  document.querySelectorAll('.planet-dot').forEach(d=>d.classList.remove('active'));
+}
+document.getElementById('closeDrawer').addEventListener('click', closeDrawer);
+overlay.addEventListener('click', closeDrawer);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeDrawer(); });
+</script>
+</body>
+</html>
